@@ -1,0 +1,50 @@
+# ─────────────────────────────────────────────────────────────────
+# .dockerignore
+# Tells Docker what to EXCLUDE when building the image.
+# Keeps the image lean and avoids leaking secrets.
+# ─────────────────────────────────────────────────────────────────
+
+# Virtual environment (not needed — Docker installs its own)
+myenvv/
+venv/
+env/
+.venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# SQLite database (Docker uses PostgreSQL)
+*.sqlite3
+db.sqlite3
+
+# Git files
+.git/
+.gitignore
+
+# Docker files themselves (no need to copy into image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Environment files (never bake secrets into image)
+.env
+.env.*
+
+# IDE and OS files
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test and coverage files
+.coverage
+htmlcov/
+.pytest_cache/

@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────────
+# docker-compose.yml
+# Defines two services:
+#   1. db      — PostgreSQL database
+#   2. web     — Django REST API
+# ─────────────────────────────────────────────────────────────────
+
+version: '3.9'
+
+services:
+
+  # ───────────────────────────────────────────
+  # PostgreSQL Database Service
+  # ───────────────────────────────────────────
+  db:
+    image: postgres:15-alpine          # Lightweight PostgreSQL 15 image
+    container_name: pokemon_db
+    restart: always                    # Auto-restart if it crashes
+    environment:
+      POSTGRES_DB: pokemon_db          # Database name
+      POSTGRES_USER: postgres          # Database user
+      POSTGRES_PASSWORD: postgres      # Database password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Persist data across restarts
+    ports:
+      - "5432:5432"                    # Expose DB port (optional, for local tools like pgAdmin)
+    healthcheck:                       # Wait until DB is truly ready
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ───────────────────────────────────────────
+  # Django REST API Service (Pokemon Project)
+  # ───────────────────────────────────────────
+  web:
+    build:
+      context: .                       # Build from current directory (uses Dockerfile)
+      dockerfile: Dockerfile
+    container_name: pokemon_api
+    restart: always
+    command: /entrypoint.sh            # Run the entrypoint script
+    volumes:
+      - .:/app                         # Mount project code (live reload during dev)
+    ports:
+      - "8000:8000"                    # Expose Django on port 8000
+    environment:
+      # Django settings
+      DJANGO_SECRET_KEY: "your-super-secret-key-change-in-production"
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: "*"
+      # Database connection (matches the 'db' service above)
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: pokemon_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: db                      # 'db' = service name above (Docker networking)
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy     # Wait for DB healthcheck to pass before starting
+
+# ─────────────────────────────────────────────────────────────────
+# Named volume to persist PostgreSQL data
+# ─────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
